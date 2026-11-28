@@ -38,24 +38,34 @@ def parse(path):
     return meta
 
 
-def page(title, body, depth, desc):
+def page(title, body, depth, desc, moment=False):
     base = "../" * depth
+    extra_head = (f'<script>document.documentElement.classList.add("mo-js");setTimeout(()=>document.documentElement.classList.add("mo-safe"),2500)</script>'
+                  f'<link rel="modulepreload" href="{base}assets/moments/moments.js"><link rel="modulepreload" href="{base}assets/moments/lib.js">'
+                  f'<link rel="modulepreload" href="{base}assets/moments/word-highlight/moment.js">' if moment else "")
+    extra_tail = f'<script type="module" src="{base}assets/moments/moments.js"></script>' if moment else ""
     return f"""<!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-type="place" data-motion>
 <head>
 <meta charset="utf-8">
+<meta name="page-type" content="place"><meta name="site-kind" content="other"><meta name="page-kind" content="place">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{html.escape(title)}</title>
 <meta name="description" content="{html.escape(desc)}">
 {FONTS}
 <link rel="stylesheet" href="{base}style.css">
+<link rel="stylesheet" href="{base}assets/motion/motion.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+{extra_head}
 </head>
 <body>
-<header class="site"><a href="{base}index.html">{html.escape(SITE)}</a></header>
+<header class="site"><a class="m-link" href="{base}index.html">{html.escape(SITE)}</a></header>
 <main>
 {body}
 </main>
 <footer class="site">© {html.escape(POET)}</footer>
+<script type="module" src="{base}assets/motion/motion.js"></script>
+{extra_tail}
 </body>
 </html>
 """
@@ -81,21 +91,35 @@ def main():
                + (f'<a href="{prev["slug"]}.html">→ {html.escape(prev["title"])}</a>' if prev else "<span></span>")
                + (f'<a href="{nxt["slug"]}.html">{html.escape(nxt["title"])} ←</a>' if nxt else "<span></span>")
                + "</nav>")
-        body = (f'<article><h1>{html.escape(p["title"])}</h1>'
+        body = (f'<div class="wrap"><article><h1>{html.escape(p["title"])}</h1>'
                 f'<p class="by">{html.escape(p.get("author", POET))}</p>'
                 f'<div class="poem">{"".join(rows)}</div>'
                 + (f'<p class="meta">{meta}</p>' if meta else "")
-                + f'</article>{nav}')
+                + f'</article>{nav}</div>')
         first = p["verses"][0][0]
         (out / f'{p["slug"]}.html').write_text(
             page(f'{p["title"]} — {SITE}', body, 1, first), encoding="utf-8")
 
-    items = "".join(
-        f'<li><a href="poem/{p["slug"]}.html"><b>{html.escape(p["title"])}</b>'
-        f'<small>{html.escape(p["verses"][0][0])}</small></a></li>' for p in poems)
-    home = (f'<section class="hero"><h1>{html.escape(SITE)}</h1>'
-            f'<p>قصائد بخط الشاعر وبوحه</p></section><ol class="toc">{items}</ol>')
-    (ROOT / "index.html").write_text(page(SITE, home, 0, "قصائد " + POET), encoding="utf-8")
+    def ar(n):
+        return str(n).translate(str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩"))
+    years = sorted({re.search(r"\d{4}", p["date"]).group() for p in poems if p.get("date")})
+    span = f"{ar(years[0])} – {ar(years[-1])}" if len(years) > 1 else ar(years[0])
+    pick = next(p for p in poems if p["slug"] == "qul-lilzaman")
+    last = pick["verses"][-1]
+    stmt = f"{last[0]} <strong>{html.escape(last[1].split()[-1])}</strong>"
+    stmt = html.escape(last[0]) + " " + html.escape(" ".join(last[1].split()[:-1])) + f" <strong>{html.escape(last[1].split()[-1])}</strong>"
+    rows = "".join(
+        f'<li><a class="row" href="poem/{p["slug"]}.html"><span class="n">{ar(i + 1)}</span>'
+        f'<span class="t"><b>{html.escape(p["title"])}</b><small>{html.escape(p["verses"][0][0])}</small></span>'
+        f'<span class="d">{html.escape(p.get("date", ""))}</span></a></li>' for i, p in enumerate(poems))
+    home = (f'<section class="hero" data-enter><div class="wrap"><p class="eyebrow">شعر</p>'
+            f'<h1>{html.escape(POET)}</h1>'
+            f'<p class="lead">{ar(len(poems))} قصائد من الشعر النبطي والفصيح، كُتبت في دبي بين {span}.</p>'
+            f'<a class="btn" href="#poems">اقرأ القصائد<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>'
+            f'</div></section>'
+            f'<section class="statement" data-moment="word-highlight"><div class="wrap"><p class="mo-wh__text">{stmt}</p></div></section>'
+            f'<section class="list" id="poems"><div class="wrap"><h2>القصائد</h2><ol>{rows}</ol></div></section>')
+    (ROOT / "index.html").write_text(page(SITE, home, 0, "قصائد " + POET, moment=True), encoding="utf-8")
     print(f"built {len(poems)} poems")
 
 

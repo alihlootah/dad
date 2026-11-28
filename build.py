@@ -80,6 +80,9 @@ def main():
     for i, p in enumerate(poems):
         rows = []
         for v in p["verses"]:
+            if p.get("layout") == "lines":
+                rows.append('<div class="stanza">' + "".join(f"<span>{html.escape(l)}</span>" for l in v) + "</div>")
+                continue
             if len(v) != 2:
                 raise SystemExit(f"{p['slug']}: verse must have 2 lines, got {v}")
             rows.append(f'<div class="bayt"><span>{html.escape(v[0])}</span>'

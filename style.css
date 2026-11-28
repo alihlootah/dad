@@ -43,3 +43,5 @@ article h1{font-family:var(--font-display);font-weight:500;text-align:center;fon
  .row{grid-template-columns:2rem 1fr}.row .d{display:none}
  .btn{width:100%;justify-content:center}
 }
+.stanza{display:flex;flex-direction:column;align-items:center;text-align:center;margin:0 auto 1.6rem;padding-bottom:1.6rem;border-bottom:1px solid var(--line);max-width:880px}
+.stanza:last-child{border:0}

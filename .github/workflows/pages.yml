@@ -24,6 +24,7 @@ jobs:
         run: |
           mkdir _site
           cp -r index.html style.css poem _site/
+          cp portrait.* _site/ || true
           mkdir -p _site/assets
           cp -r assets/motion assets/moments _site/assets/
           touch _site/.nojekyll

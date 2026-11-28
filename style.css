@@ -1,0 +1,28 @@
+:root{--bg:#f6f0e4;--card:#fffaf0;--ink:#2b2118;--muted:#7a6a58;--accent:#8a5a2b;--line:#e2d6bf}
+@media (prefers-color-scheme:dark){:root{--bg:#17130f;--card:#201a14;--ink:#eadfcc;--muted:#a39481;--accent:#d9a86a;--line:#3a3025}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Amiri",serif;font-size:1.25rem;line-height:2;min-height:100vh;display:flex;flex-direction:column}
+a{color:inherit;text-decoration:none}
+header.site,footer.site{text-align:center;padding:1rem 16px;font-family:"Reem Kufi",sans-serif;color:var(--accent)}
+footer.site{color:var(--muted);font-size:.9rem;margin-top:auto}
+main{width:100%;max-width:760px;margin:0 auto;padding:0 16px 2rem}
+.hero{text-align:center;padding:2.5rem 0 1.5rem}
+.hero h1{font-family:"Reem Kufi",sans-serif;font-size:clamp(1.8rem,6vw,2.6rem);margin:0;color:var(--accent)}
+.hero p{margin:.5rem 0 0;color:var(--muted)}
+.toc{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.toc a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:.9rem 1.2rem;transition:border-color .2s,transform .2s}
+.toc a:hover{border-color:var(--accent);transform:translateY(-2px)}
+.toc b{display:block;font-size:1.5rem;color:var(--accent)}
+.toc small{color:var(--muted);font-size:1rem}
+article{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:2rem 1.2rem;margin-top:1rem}
+article h1{font-family:"Reem Kufi",sans-serif;text-align:center;font-size:clamp(1.8rem,6vw,2.4rem);margin:0;color:var(--accent)}
+.by{text-align:center;color:var(--muted);margin:.2rem 0 1.5rem}
+.bayt{display:grid;grid-template-columns:1fr 1fr;gap:2.5rem;margin-bottom:1rem;padding-bottom:1rem;border-bottom:1px dotted var(--line)}
+.bayt:last-child{border:0}
+.bayt span:last-child{text-align:left}
+.meta{text-align:center;color:var(--muted);font-size:1rem;margin:1.5rem 0 0}
+.pn{display:flex;justify-content:space-between;gap:1rem;margin-top:1.2rem;color:var(--accent)}
+@media (max-width:560px){
+  .bayt{grid-template-columns:1fr;gap:0;text-align:center}
+  .bayt span:last-child{text-align:center}
+}

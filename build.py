@@ -114,7 +114,7 @@ def main():
         f'<span class="d">{html.escape(p.get("date", ""))}</span></a></li>' for i, p in enumerate(poems))
     home = (f'<section class="hero" data-enter><div class="wrap"><p class="eyebrow">شعر</p>'
             f'<h1>{html.escape(POET)}</h1>'
-            f'<p class="lead">{ar(len(poems))} قصائد من الشعر النبطي والفصيح، كُتبت في دبي بين {span}.</p>'
+            f'<p class="lead">{ar(len(poems))} {"قصائد" if len(poems) <= 10 else "قصيدة"} من الشعر النبطي والفصيح، كُتبت بين {span}.</p>'
             f'<a class="btn" href="#poems">اقرأ القصائد<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>'
             f'</div></section>'
             f'<section class="statement" data-moment="word-highlight"><div class="wrap"><p class="mo-wh__text">{stmt}</p></div></section>'

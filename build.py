@@ -72,7 +72,7 @@ def page(title, body, depth, desc, moment=False):
 
 
 def main():
-    poems = [parse(p) for p in sorted((ROOT / "poems").glob("*.txt"))]
+    poems = [parse(p) for p in sorted((ROOT / "poems").glob("*.txt"), key=lambda f: (int(f.stem.split("-")[0]), f.name))]
     out = ROOT / "poem"
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir()
@@ -140,7 +140,11 @@ def main():
             f'<section class="statement" data-moment="word-highlight"><div class="wrap"><p class="mo-wh__text">{stmt}</p></div></section>'
             f'<section class="list" id="poems"><div class="wrap"><h2>القصائد</h2>'
             f'<p class="count">{ar(len(poems))} {"قصائد" if len(poems) <= 10 else "قصيدة"} من الشعر النبطي والفصيح، كُتبت بين {span}.</p>'
-            f'<ol>{rows}</ol></div></section>')
+            f'<input class="find" type="search" placeholder="ابحث في القصائد" aria-label="ابحث في القصائد">'
+            f'<ol>{rows}</ol></div></section>'
+            '<script>(function(){var q=document.querySelector(".find"),l=[].slice.call(document.querySelectorAll(".list li"));'
+            'var n=function(s){return s.replace(/[\\u064B-\\u0652\\u0640]/g,"").replace(/[إأآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه")};'
+            'q.addEventListener("input",function(){var v=n(q.value.trim());l.forEach(function(li){li.hidden=v&&n(li.textContent).indexOf(v)<0})})})()</script>')
     (ROOT / "index.html").write_text(page(SITE, home, 0, "قصائد " + POET, moment=True), encoding="utf-8")
     print(f"built {len(poems)} poems")
 

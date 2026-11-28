@@ -10,6 +10,9 @@ header.site{position:absolute;inset:0 0 auto 0;z-index:2;text-align:center;paddi
 footer.site{text-align:center;padding:2rem 24px;color:var(--muted);font-size:.95rem;border-top:1px solid var(--line)}
 /* hero: alone on the first screen */
 .hero{min-height:100svh;display:flex;align-items:center;text-align:center}
+.hero__grid{display:grid;grid-template-columns:minmax(0,320px) 1fr;gap:4rem;align-items:center}
+.hero__text{text-align:right}
+.hero__text .lead{margin-inline:0}
 .eyebrow{font-family:var(--font-display);color:var(--accent);letter-spacing:.2em;margin:0 0 .5rem}
 .hero h1{font-family:var(--font-display);font-weight:500;font-size:clamp(2.6rem,9vw,6.5rem);line-height:1.15;margin:0}
 .lead{max-width:34rem;margin:1.2rem auto 2rem;color:var(--muted);font-size:1.35rem}
@@ -45,3 +48,23 @@ article h1{font-family:var(--font-display);font-weight:500;text-align:center;fon
 }
 .stanza{display:flex;flex-direction:column;align-items:center;text-align:center;margin:0 auto 1.6rem;padding-bottom:1.6rem;border-bottom:1px solid var(--line);max-width:880px}
 .stanza:last-child{border:0}
+
+.portrait{aspect-ratio:4/5;width:100%;background:var(--surface);border:1px solid var(--line);overflow:hidden}
+.portrait img{width:100%;height:100%;object-fit:cover;display:block}
+.portrait.is-empty{display:flex;align-items:flex-end;justify-content:center}
+.portrait svg{width:62%;fill:var(--line)}
+.bio{padding:6rem 0;min-height:100svh;display:flex;align-items:center}
+.bio h2,.list h2{font-family:var(--font-display);font-weight:500;font-size:var(--t-h2);margin:0 0 2rem;color:var(--accent)}
+.bio__text{max-width:720px}
+.bio__text p{margin:0 0 1.1rem}
+.works{list-style:none;margin:0 0 1.4rem;padding:0;display:flex;flex-wrap:wrap;gap:.6rem}
+.works li{border:1px solid var(--accent);color:var(--accent);padding:.1rem 1rem;font-family:var(--font-display);font-size:1.05rem}
+.count{margin:-1rem 0 2rem;color:var(--muted)}
+@media (max-width:760px){
+ .hero{padding:5rem 0 3rem}
+ .hero__grid{grid-template-columns:1fr;gap:2rem}
+ .portrait{max-width:220px;margin:0 auto}
+ .hero__text{text-align:center}
+ .hero__text .lead{margin-inline:auto}
+ .bio{min-height:0}
+}

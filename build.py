@@ -115,13 +115,32 @@ def main():
         f'<li><a class="row" href="poem/{p["slug"]}.html"><span class="n">{ar(i + 1)}</span>'
         f'<span class="t"><b>{html.escape(p["title"])}</b><small>{html.escape(p["verses"][0][0])}</small></span>'
         f'<span class="d">{html.escape(p.get("date", ""))}</span></a></li>' for i, p in enumerate(poems))
-    home = (f'<section class="hero" data-enter><div class="wrap"><p class="eyebrow">شعر</p>'
-            f'<h1>{html.escape(POET)}</h1>'
-            f'<p class="lead">{ar(len(poems))} {"قصائد" if len(poems) <= 10 else "قصيدة"} من الشعر النبطي والفصيح، كُتبت بين {span}.</p>'
-            f'<a class="btn" href="#poems">اقرأ القصائد<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>'
-            f'</div></section>'
+    paras = []
+    for block in (ROOT / "bio.txt").read_text(encoding="utf-8").strip().split("\n\n"):
+        ls = [l.strip() for l in block.splitlines() if l.strip()]
+        items = [l[2:] for l in ls if l.startswith("* ")]
+        intro = [l for l in ls if not l.startswith("* ")]
+        if intro:
+            paras.append(f"<p>{html.escape(' '.join(intro))}</p>")
+        if items:
+            paras.append('<ul class="works">' + "".join(f"<li>{html.escape(i)}</li>" for i in items) + "</ul>")
+    portrait = next((f for f in ("portrait.jpg", "portrait.jpeg", "portrait.png", "portrait.webp") if (ROOT / f).exists()), None)
+    if portrait:
+        pic = f'<div class="portrait"><img src="{portrait}" alt="{html.escape(POET)}"></div>'
+    else:
+        pic = ('<div class="portrait is-empty" role="img" aria-label="مكان صورة الشاعر">'
+               '<svg viewBox="0 0 120 150" aria-hidden="true"><circle cx="60" cy="52" r="26"/>'
+               '<path d="M12 150c2-34 20-54 48-54s46 20 48 54z"/></svg></div>')
+    arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg>'
+    home = (f'<section class="hero" data-enter><div class="wrap hero__grid">{pic}<div class="hero__text">'
+            f'<p class="eyebrow">شعر</p><h1>{html.escape(POET)}</h1>'
+            f'<p class="lead">شاعر وأديب ومحامٍ إماراتي، ولد ونشأ في دبي.</p>'
+            f'<a class="btn" href="#bio">نبذة عن الشاعر{arrow}</a></div></div></section>'
+            f'<section class="bio" id="bio"><div class="wrap"><h2>نبذة عن الشاعر</h2><div class="bio__text">{"".join(paras)}</div></div></section>'
             f'<section class="statement" data-moment="word-highlight"><div class="wrap"><p class="mo-wh__text">{stmt}</p></div></section>'
-            f'<section class="list" id="poems"><div class="wrap"><h2>القصائد</h2><ol>{rows}</ol></div></section>')
+            f'<section class="list" id="poems"><div class="wrap"><h2>القصائد</h2>'
+            f'<p class="count">{ar(len(poems))} {"قصائد" if len(poems) <= 10 else "قصيدة"} من الشعر النبطي والفصيح، كُتبت بين {span}.</p>'
+            f'<ol>{rows}</ol></div></section>')
     (ROOT / "index.html").write_text(page(SITE, home, 0, "قصائد " + POET, moment=True), encoding="utf-8")
     print(f"built {len(poems)} poems")
 

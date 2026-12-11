@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skywards Rules Assistant</title>
+<style>
+  :root { --ink:#1b1b1b; --muted:#6b6b6b; --line:#e3ded6; --bg:#faf8f5; --accent:#b3121f; --card:#fff; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:20px 20px 12px; max-width:760px; margin:0 auto; }
+  h1 { margin:0; font-size:1.3rem; }
+  header p { margin:4px 0 0; color:var(--muted); font-size:.9rem; }
+  main { max-width:760px; margin:0 auto; padding:0 20px 120px; }
+  .msg { margin:14px 0; }
+  .user { text-align:right; }
+  .user span { display:inline-block; background:var(--accent); color:#fff; padding:8px 14px; border-radius:16px 16px 4px 16px; max-width:85%; text-align:left; }
+  .bot .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 16px; margin-bottom:8px; }
+  .bot .ref { font-size:.8rem; font-weight:600; color:var(--accent); margin-bottom:4px; }
+  .bot .txt { white-space:pre-wrap; }
+  .bot mark { background:#fde9b8; }
+  .note { color:var(--muted); font-size:.85rem; }
+  form { position:fixed; left:0; right:0; bottom:0; background:var(--bg); border-top:1px solid var(--line); padding:12px 20px; }
+  .row { max-width:760px; margin:0 auto; display:flex; gap:8px; }
+  input { flex:1; padding:12px 14px; border:1px solid var(--line); border-radius:10px; font:inherit; }
+  button { padding:0 20px; border:0; border-radius:10px; background:var(--accent); color:#fff; font:inherit; cursor:pointer; }
+  .err { color:#a00; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Skywards Rules Assistant</h1>
+  <p>Answers come only from the Emirates Skywards Programme Rules text loaded below, quoted verbatim. Not official advice.</p>
+</header>
+<main id="log"></main>
+<form id="f"><div class="row">
+  <input id="q" autocomplete="off" placeholder="Ask about the Skywards rules, e.g. do Miles expire?" aria-label="Question">
+  <button>Ask</button>
+</div></form>
+
+<script>
+const STOP = new Set("a an the of to in on for and or is are was were be been do does did can could may might will would should i me my we our you your it its this that these those with as at by from if how what when where which who whom why any about into than then there their they them not no yes have has had get got am".split(" "));
+const log = document.getElementById('log');
+let PASSAGES = [];       // {head, text, terms}
+let DF = new Map(), AVG = 0;
+
+const esc = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const stem = w => w.replace(/(ing|ed|es|s)$/,'');
+const tok = s => (s.toLowerCase().match(/[a-z0-9]+/g) || []).filter(w => !STOP.has(w)).map(stem).filter(w => w.length > 1 || /\d/.test(w));
+
+function add(cls, html) {
+  const d = document.createElement('div'); d.className = 'msg ' + cls; d.innerHTML = html;
+  log.appendChild(d); d.scrollIntoView({block:'end'}); return d;
+}
+
+// Split the rules into passages. A heading is a short line with no final full stop,
+// or a line such as "12. Title" / "Section 3". Body is split into clause-sized chunks.
+function parse(raw) {
+  const lines = raw.replace(/\r/g,'').split('\n');
+  const out = []; let head = 'Rules', buf = [];
+  const flush = () => {
+    const t = buf.join('\n').trim(); buf = [];
+    if (t.length < 25) return;
+    // keep chunks readable: split very long blocks on sentence boundaries
+    if (t.length <= 900) { out.push({head, text:t}); return; }
+    let cur = '';
+    for (const s of t.split(/(?<=[.;:])\s+/)) {
+      if ((cur + ' ' + s).length > 800 && cur) { out.push({head, text:cur.trim()}); cur = s; }
+      else cur += ' ' + s;
+    }
+    if (cur.trim()) out.push({head, text:cur.trim()});
+  };
+  for (const ln of lines) {
+    const l = ln.trim();
+    if (!l) { flush(); continue; }
+    const isHead = l.length < 90 && !/[.;,]$/.test(l) && (/^(\d+(\.\d+)*\.?|section|part|article)\s+\S/i.test(l) || l === l.toUpperCase() || buf.length === 0 && l.split(' ').length < 9);
+    if (isHead && !/^\d+(\.\d+)+\s/.test(l)) { flush(); head = l; }
+    else buf.push(l);
+  }
+  flush();
+  // Prefix the section heading so searches match titles too
+  PASSAGES = out.map(p => ({...p, terms: tok(p.head + ' ' + p.text)}));
+  DF = new Map();
+  for (const p of PASSAGES) for (const t of new Set(p.terms)) DF.set(t, (DF.get(t)||0) + 1);
+  AVG = PASSAGES.reduce((a,p) => a + p.terms.length, 0) / (PASSAGES.length || 1);
+}
+
+function search(q) {
+  const qt = [...new Set(tok(q))];
+  if (!qt.length) return {hits:[], qt};
+  const N = PASSAGES.length, k1 = 1.4, b = .75;
+  const scored = PASSAGES.map(p => {
+    const tf = new Map(); p.terms.forEach(t => tf.set(t, (tf.get(t)||0) + 1));
+    let s = 0, matched = 0;
+    for (const t of qt) {
+      const f = tf.get(t); if (!f) continue; matched++;
+      const idf = Math.log(1 + (N - DF.get(t) + .5) / (DF.get(t) + .5));
+      s += idf * f * (k1 + 1) / (f + k1 * (1 - b + b * p.terms.length / AVG));
+    }
+    return {p, s, matched};
+  }).filter(x => x.matched > 0).sort((a,b) => b.s - a.s);
+  // require at least half the meaningful query words (min 1) to appear, otherwise "not covered"
+  const need = Math.max(1, Math.ceil(qt.length / 2));
+  return {hits: scored.filter(x => x.matched >= need).slice(0, 3), qt};
+}
+
+function highlight(text, qt) {
+  return esc(text).replace(/[A-Za-z0-9]+/g, w => qt.includes(stem(w.toLowerCase())) ? `<mark>${w}</mark>` : w);
+}
+
+function answer(q) {
+  const {hits, qt} = search(q);
+  if (!hits.length) {
+    return `<div class="card"><div class="txt">The loaded Skywards rules don't appear to cover that. Try rewording the question, or contact Emirates Skywards directly for anything the rules don't address.</div></div>`;
+  }
+  return hits.map(h => `<div class="card"><div class="ref">${esc(h.p.head)}</div><div class="txt">${highlight(h.p.text, qt)}</div></div>`).join('')
+    + `<div class="note">Closest matching passages from the rules, quoted verbatim.</div>`;
+}
+
+document.getElementById('f').addEventListener('submit', e => {
+  e.preventDefault();
+  const i = document.getElementById('q'), q = i.value.trim(); if (!q) return;
+  i.value = '';
+  add('user', `<span>${esc(q)}</span>`);
+  add('bot', PASSAGES.length ? answer(q) : '<div class="err">Rules text not loaded.</div>');
+});
+
+fetch('rules.txt', {cache:'no-store'}).then(r => { if (!r.ok) throw 0; return r.text(); }).then(t => {
+  if (t.trim().length < 200) throw 0;
+  parse(t);
+  add('bot', `<div class="card"><div class="txt">Rules loaded (${PASSAGES.length} passages). Ask me anything about the Skywards programme rules.</div></div>`);
+}).catch(() => add('bot', `<div class="card err">No rules text found. Save the Skywards Programme Rules text as <b>rules.txt</b> next to this page, serve the folder over http (e.g. <code>python3 -m http.server</code>), and reload.</div>`));
+</script>
+</body>
+</html>
